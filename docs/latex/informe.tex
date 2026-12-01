@@ -1,0 +1,263 @@
+% Informe de la Práctica A: reconstrucción filogenética (NJ propio frente a UPGMA)
+% Compilar:  tectonic informe.tex   (o pdflatex/xelatex informe.tex dos veces)
+\documentclass[10pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\graphicspath{{../../results/}}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\definecolor{fondo}{RGB}{242,245,247}
+\lstset{basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{fondo},frame=none,
+        breaklines=true,columns=fullflexible,keepspaces=true,
+        literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\autor}{Pablo Herrera}
+\newcommand{\repo}{https://github.com/D4rk-h/practica-filogenia-nj-upgma}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Práctica A: reconstrucción filogenética}\\[4pt]
+  {\large\itshape Neighbor-Joining propio frente a UPGMA $\cdot$ gen mitocondrial COX1 de cinco primates}\\[6pt]
+  \textbf{Autor/a:} \autor \quad $\cdot$ \quad \textbf{Fecha:} \today\\[2pt]
+  \textbf{Repositorio:} \url{\repo}
+\end{center}
+
+\section{Objetivo, entorno y autoría del código}
+
+Se revisa y ejecuta el código proporcionado (procesamiento de GenBank, alineamiento, distancia $p$ y
+UPGMA), se implementa \textbf{Neighbor-Joining (NJ) desde cero} sobre la matriz de distancias que
+genera, se verifica la implementación y se compara con UPGMA. Todo se reproduce con \code{uv sync},
+\code{uv run pytest} (16 tests) y dos notebooks ejecutados con sus salidas guardadas (ver el README del
+repositorio).
+
+\textbf{Bibliotecas utilizadas.} NumPy (operaciones con matrices), pandas (lectura del CSV y tablas),
+matplotlib (figuras), Biopython (la usa el código proporcionado; en el código propio \emph{sólo} en la celda
+de contraste con \code{DistanceTreeConstructor.nj}), Pillow (GIF del código proporcionado),
+Jupyter/nbconvert y pytest. Ningún módulo propio importa Biopython ni llama a una función de NJ de
+biblioteca; un test lo comprueba.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{2.6cm}X}
+\toprule
+\textbf{Código} & \textbf{Autoría} & \textbf{Función}\\
+\midrule
+\code{provided/procesar\_datos.py}, \code{provided/generar\_animacion.py} & \textbf{Proporcionado} (sin modificar, SHA-256 registrado) & COX1, alineamiento, distancia $p$, UPGMA, animación\\
+\code{src/filogenia/matrix.py}, \code{nj.py} & \textbf{Propio} & Lectura y validación de la matriz; algoritmo NJ y registro de iteraciones\\
+\code{src/filogenia/tree.py}, \code{plot.py} & \textbf{Propio} & Árbol, Newick (escritura y parser), biparticiones, Robinson-Foulds, distancias patrísticas; dibujo\\
+\code{src/filogenia/upgma.py} & \textbf{Propio} & Reimplementación de UPGMA sólo para comparar (el oficial es el proporcionado)\\
+\code{tests/}, \code{notebooks/01\_verificacion\_nj.ipynb}, \code{notebooks/02\_cox1\_nj\_vs\_upgma.ipynb} & \textbf{Propio} & Pruebas, verificación y comparación\\
+\bottomrule
+\end{tabularx}
+\caption{Código propio frente a código proporcionado.}
+\end{table}
+
+\section{Revisión y ejecución del código proporcionado}
+
+\textbf{\code{procesar\_datos.py}.} \emph{Entradas:} cinco registros GenBank
+(\code{genbank/sequence\_<ACC>.gb}: NC\_012920.1, NC\_001643.1, NC\_001645.1, NC\_001646.1, NC\_002082.1),
+descargados de NCBI. \emph{Dependencias:} Biopython y biblioteca estándar. \emph{Salidas:}
+\code{validacion-cox1.csv}, \code{secuencias-cox1.fasta}, \code{alineamiento-cox1.fasta},
+\code{distancias.csv}, \code{diferencias.csv}, \code{iteraciones-upgma.csv}, \code{arbol-upgma.nwk} y
+\code{resultados.json}. Etapas:
+\begin{itemize}
+  \item \textbf{Extracción y validación de COX1} (l.~10--24): toma la única CDS COX1/COI/MT-CO1 de cada
+  registro y exige alfabeto ACGT, longitud múltiplo de 3 y ninguna parada interna con el código
+  mitocondrial (tabla 2). Garantiza que se comparan genes homólogos y completos: 1542, 1542, 1551, 1551 y
+  1542~nt, sin N ni paradas internas.
+  \item \textbf{Alineamiento} (l.~27--48): cada secuencia se alinea globalmente con la humana y las
+  inserciones se fusionan en columnas comunes (alineamiento múltiple anclado a la referencia): 1560
+  columnas. Permite contar cada diferencia entre posiciones homólogas.
+  \item \textbf{Distancia $p$} (l.~49--61): diferencias / posiciones comparables (columnas sin hueco en
+  ambas secuencias); p.\,ej. humano--chimpancé $=134/1542=0{,}08690$. Todas las parejas tienen 1542
+  posiciones comparables.
+  \item \textbf{UPGMA} (l.~62--77) y \textbf{visualización} (\code{generar\_animacion.py}): a partir de
+  \code{resultados.json} y \code{arbol-upgma.nwk} dibuja las secuencias, una ventana del alineamiento, la
+  matriz, cada fusión de UPGMA y el árbol final (GIF y PNG con matplotlib, Pillow y \code{Bio.Phylo}), para
+  hacer visible el procedimiento.
+\end{itemize}
+
+\textbf{Bucle principal de UPGMA} (\code{while len(clusters)>1}, l.~63--72):
+\begin{lstlisting}[language=Python]
+key = min(dists, key=lambda k: (dists[k], tuple(sorted(k))))   # selección: par a distancia mínima
+x, y = sorted(key); d = dists[key]; h = d/2                     # altura del nuevo nodo
+nd = {z: (|x|*d(x,z) + |y|*d(y,z)) / (|x|+|y|) ...}             # recálculo: media ponderada
+nw = f"({x}:{h - h_x},{y}:{h - h_y})"                           # ramas: h - altura del hijo
+\end{lstlisting}
+\emph{Selección:} la pareja de grupos con distancia mínima, con desempate alfabético.
+\emph{Recálculo:} la distancia del grupo nuevo a otro grupo $z$ es la media ponderada por tamaño,
+$(|x|\,d(x,z)+|y|\,d(y,z))/(|x|+|y|)$. \emph{Ramas:} el nodo nuevo se sitúa a altura $h=d/2$ y cada hijo
+recibe $h-\mathrm{altura(hijo)}$; por construcción el árbol es ultramétrico, lo que el script comprueba al
+final. Pasos: Homo+Pan ($d=0{,}08690$), G1+Gorilla ($0{,}10473$), G2+Pongo ($0{,}14635$),
+G3+Hylobates ($0{,}15045$).
+
+\textbf{Ejecución.} Ambos scripts se ejecutaron sin modificar con \code{uv run};
+\code{generar\_animacion.py} funciona con matplotlib reciente gracias a su alternativa
+\code{buffer\_rgba}. \code{distancias.csv} y \code{arbol-upgma.nwk} coinciden exactamente con los
+publicados en la web del curso. Observaciones: el código es muy compacto (varias sentencias por línea), pero
+determinista y protegido por \code{assert}; los 9~nt extra del extremo $3'$ de gorila y orangután quedan en
+columnas distintas del alineamiento anclado, de modo que nunca se comparan entre sí.
+
+\section{Implementación propia de Neighbor-Joining}
+
+\code{read\_matrix} lee el CSV y comprueba que filas y columnas coinciden; \code{validate\_matrix} exige
+matriz cuadrada, finita, simétrica, con diagonal nula y no negativa, con tolerancia absoluta $10^{-9}$
+(después se simetriza). \code{neighbor\_joining(D, nombres)} repite mientras haya más de 3 nodos activos:
+\begin{enumerate}
+  \item $r_i=\sum_k D_{ik}$ y $Q_{ij}=(n-2)\,D_{ij}-r_i-r_j$; se une el par $(f,g)$ con $Q$ mínimo
+  (desempate: el primero en orden fila-columna; los empates se registran).
+  \item Ramas nuevas: $L_f=\dfrac{D_{fg}}{2}+\dfrac{r_f-r_g}{2(n-2)}$, \quad $L_g=D_{fg}-L_f$.
+  \item Distancias al nodo nuevo $u$: $D_{uk}=\tfrac12\,(D_{fk}+D_{gk}-D_{fg})$; $u$ sustituye a $f$ y $g$.
+\end{enumerate}
+Con tres nodos se hace la \textbf{unión final} a un nodo central
+($L_a=\tfrac12(D_{ab}+D_{ac}-D_{bc})$, etc.); también se tratan $n=2$ y $n=3$. El resultado es un árbol
+\textbf{no enraizado}, que se escribe en Newick con una trifurcación basal, se dibuja con un algoritmo de
+ángulos iguales y cuyo registro (nodos activos, $D$, $r$, $Q$, par, ramas y distancias nuevas) se guarda en
+\code{results/iteraciones-nj.\{txt,csv\}}. Para comparar árboles se implementaron biparticiones canónicas, la
+distancia de Robinson-Foulds (RF) y la matriz patrística.
+
+\section{Verificación}
+
+\textbf{Matriz de resultado conocido} (aditiva, Studier y Keppler, 1988; taxones $a$--$e$). En la primera
+iteración $Q(a,b)=-50$ es el mínimo y las ramas valen 2 y 3. El árbol final tiene exactamente las ramas
+esperadas ($a$ 2, $b$ 3, $ab|cde$ 3, $c$ 4, $abc|de$ 2, $d$ 2, $e$ 1) y reproduce la matriz con error 0.
+\textbf{Validación de entrada:} se rechazan matrices no cuadradas, asimétricas, con diagonal no nula,
+negativas o con NaN, y se acepta una asimetría de $10^{-12}$. \textbf{Newick:} dos Newick distintos del
+mismo árbol (otro orden, otra raíz) dan RF $=0$; una topología distinta, RF $=2$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{c c c >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.1cm} X}
+\toprule
+\textbf{Iter.} & \textbf{Nodos} & \textbf{$Q$ mín.} & \textbf{Par unido} & \textbf{Ramas nuevas} & \textbf{Distancias al nodo nuevo}\\
+\midrule
+1 & 5 & $-0{,}73476$ & Pongo + Hylobates $\to u_1$ & 0,07490; 0,07815 & Homo 0,07036; Pan 0,07263; Gorilla 0,07134\\
+2 & 4 & $-0{,}35246$ & $u_1$ + Gorilla $\to u_2$ & 0,01905; 0,05229 & Homo 0,05399; Pan 0,05091\\
+final & 3 & -- & $u_2$, Homo, Pan $\to$ centro & 0,00900; 0,04499; 0,04191 & --\\
+\bottomrule
+\end{tabularx}
+\caption{Registro de iteraciones del NJ propio sobre COX1 (valores redondeados; completos en el notebook 02).}
+\end{table}
+
+En la iteración 2 hay un \textbf{empate exacto} $Q(u_1,\text{Gorilla})=Q(\text{Homo},\text{Pan})$: con cuatro
+nodos $Q_{ij}=Q_{kl}$ para pares complementarios, y ambas elecciones dan el mismo árbol no enraizado.
+
+\textbf{Contraste con Biopython} (\code{DistanceTreeConstructor.nj}, sólo en el notebook). Su Newick es
+distinto en el texto (orden de hijos, comillas, nodos internos con nombre y raíz con rama 0), así que se
+compara por estructura: \textbf{RF $=0$}, máxima diferencia en distancias entre hojas
+$\mathbf{6{,}9\cdot10^{-10}}$, y las siete ramas coinciden hasta la novena cifra decimal
+(\code{results/contraste-biopython.csv}).
+
+\section{Comparación UPGMA frente a NJ (mismas distancias $p$)}
+
+\begin{lstlisting}
+NJ   : (((Pongo:0.07490,Hylobates:0.07815):0.01905,Gorilla:0.05229):0.00900,Homo:0.04499,Pan:0.04191);
+UPGMA: ((((Homo:0.04345,Pan:0.04345):0.00892,Gorilla:0.05237):0.02081,Pongo:0.07317):0.00205,Hylobates:0.07523);
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{nj-vs-upgma.png}
+\caption{Árbol NJ propio (no enraizado) y árbol UPGMA oficial (enraizado y ultramétrico) para COX1.}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Rama} & Homo & Pan & Gorilla & Pongo & Hylobates & Homo+Pan & Pongo+Hylobates\\
+\midrule
+NJ & 0,04499 & 0,04191 & 0,05229 & 0,07490 & 0,07815 & 0,00900 & 0,01905\\
+UPGMA (sin raíz) & 0,04345 & 0,04345 & 0,05237 & 0,07317 & 0,07728 & 0,00892 & 0,02081\\
+\bottomrule
+\end{tabular}
+\caption{Longitud de cada rama, identificada por la bipartición que define.}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Agrupaciones y topología.} Ambos recuperan las mismas biparticiones, \{Homo, Pan\} y
+  \{Pongo, Hylobates\} (equivalente a \{Homo, Pan, Gorilla\} frente al resto): \textbf{RF $=0$}. Si el árbol
+  NJ se enraíza con el gibón como grupo externo se obtiene la misma topología enraizada de UPGMA,
+  ((((Homo, Pan), Gorilla), Pongo), Hylobates).
+  \item \textbf{Enraizado.} UPGMA produce un árbol \textbf{enraizado} (la raíz está en el punto medio de la
+  última fusión); NJ produce un árbol \textbf{no enraizado}, y la trifurcación del Newick es sólo una
+  convención de escritura. Para comparar sin raíz, las dos ramas que salen de la raíz de UPGMA forman una sola
+  arista: la rama terminal de Hylobates es $0{,}07523+0{,}00205=0{,}07728$.
+  \item \textbf{Longitudes.} UPGMA impone ramas terminales iguales a Homo y Pan (0,04345) porque las hojas
+  deben estar a la misma altura; NJ permite tasas distintas (Homo 0,04499 $>$ Pan 0,04191). Ninguno ajusta
+  exactamente la matriz, que no es aditiva (el test de los cuatro puntos falla hasta en 0,018) ni
+  ultramétrica (hasta 0,0104): error máximo $|d_{\text{árbol}}-D|$ de 0,0069 (NJ) y 0,0058 (UPGMA); RMSE
+  0,00356 (NJ) y 0,00365 (UPGMA).
+\end{itemize}
+
+\section{Reloj molecular: por qué importa y cuándo difieren los métodos}
+
+UPGMA supone un \textbf{reloj molecular}: todos los linajes acumulan sustituciones a la misma tasa, de modo
+que la distancia entre dos taxones es el doble de la edad de su ancestro común y el árbol es ultramétrico. Por
+eso siempre une primero el par más próximo y fija las ramas en $d/2$. \textbf{NJ no lo exige}: sólo supone que
+las distancias son (aproximadamente) aditivas. La matriz $Q$ corrige cada distancia restando la divergencia
+media de cada taxón con el resto ($r_i$), así que un linaje que evoluciona deprisa no se separa
+artificialmente de su pariente, y las ramas de los dos miembros de un par pueden ser distintas. Con una
+matriz aditiva NJ recupera el árbol correcto, como en la prueba de la sección~4.
+
+Los dos métodos difieren cuando las \textbf{tasas varían entre linajes}: si un taxón evoluciona mucho más
+rápido que su grupo hermano, la distancia mínima de la matriz puede corresponder a dos taxones lentos que no
+son hermanos, y UPGMA los une mientras NJ los separa correctamente. También pueden diferir cuando las ramas
+internas son muy cortas frente al ruido de las distancias. Aquí las tasas son parecidas: la distancia al gibón
+(grupo externo) va de 0,1446 (gorila) a 0,1550 (chimpancé), y las ramas internas son lo bastante claras para
+que coincidan las topologías; sólo cambian la raíz y las longitudes.
+
+\section{Limitaciones de las conclusiones}
+
+\begin{itemize}
+  \item \textbf{Un único gen mitocondrial.} Es un solo locus, de herencia materna y sin recombinación: da un
+  \textbf{árbol del gen}, que puede no coincidir con el de las especies (separación incompleta de linajes,
+  sobre todo en el trío humano--chimpancé--gorila, cuya rama interna mide sólo 0,009 aquí). 1542 posiciones
+  dan poca resolución.
+  \item \textbf{Distancia $p$.} No corrige las \textbf{sustituciones múltiples}, así que subestima las
+  divergencias mayores. Con la corrección de Jukes-Cantor las distancias crecen entre un 6\,\% (Homo--Pan) y un
+  12\,\% (Pan--Hylobates); en este caso la topología NJ no cambia (RF $=0$), pero las longitudes sí. Tampoco
+  modela el sesgo de transiciones, la heterogeneidad entre sitios ni la saturación de las terceras posiciones
+  de codón.
+  \item \textbf{Método y datos.} Sin \textbf{bootstrap} no hay medida de apoyo de las ramas; el alineamiento
+  no tiene en cuenta los codones y está anclado al humano; NJ da un árbol sin raíz (hace falta un grupo
+  externo), y con sólo cinco especies el muestreo es pequeño. Las longitudes son distancias, no tiempos.
+\end{itemize}
+
+\section{Conclusiones}
+
+El código proporcionado se ejecutó sin cambios y reproduce los resultados publicados. La implementación propia
+de NJ supera la prueba con matriz de solución conocida y coincide con Biopython (RF $=0$, diferencias
+$<10^{-9}$). Con las distancias $p$ de COX1, NJ y UPGMA recuperan la misma topología no enraizada, con humano
+y chimpancé como grupos hermanos y el gorila a continuación; difieren en que UPGMA da un árbol enraizado y
+ultramétrico, y NJ uno no enraizado con tasas libres. El resultado concuerda con la filogenia aceptada de los
+hominoideos, pero con un solo gen, distancia $p$ y sin bootstrap debe tomarse como ilustración del método y no
+como prueba.
+
+\textbf{Referencias.} Saitou, N. y Nei, M. (1987). \emph{Mol.\ Biol.\ Evol.} 4: 406--425.
+$\cdot$ Studier, J.\,A. y Keppler, K.\,J. (1988). \emph{Mol.\ Biol.\ Evol.} 5: 729--731.
+$\cdot$ Cock, P.\,J.\,A. \emph{et al.} (2009). Biopython. \emph{Bioinformatics} 25: 1422--1423.
+$\cdot$ Materiales del curso: \url{https://mltechdrawer.github.io/BIO-BIOTEC/bloque2_analisis_secuencias/teoria/filogenetica/}
+
+\end{document}

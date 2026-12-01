@@ -1,7 +1,7 @@
 # Práctica A: reconstrucción filogenética
 ## Neighbor-Joining propio frente a UPGMA · gen mitocondrial COX1 de cinco primates
 
-**Autor/a:** D4rk-h · **Fecha:** diciembre de 2026 ·
+**Autor:** Pablo Herrera · **Fecha:** diciembre de 2026 ·
 **Repositorio:** <https://github.com/D4rk-h/practica-filogenia-nj-upgma>
 
 ## 1. Objetivo, entorno y autoría del código

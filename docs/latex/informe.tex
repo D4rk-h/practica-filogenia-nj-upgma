@@ -119,6 +119,32 @@ publicados en la web del curso. Observaciones: el código es muy compacto (varia
 determinista y protegido por \code{assert}; los 9~nt extra del extremo $3'$ de gorila y orangután quedan en
 columnas distintas del alineamiento anclado, de modo que nunca se comparan entre sí.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.49\textwidth]{fotograma-alineamiento.png}\hfill
+\includegraphics[width=0.49\textwidth]{fotograma-upgma-paso1.png}
+\caption{Fotogramas de la animación generada por el código proporcionado (\code{generar\_animacion.py}):
+ventana del alineamiento múltiple (izquierda) y primera fusión de UPGMA, con el par más próximo
+(humano--chimpancé, $d=0{,}08690$) resaltado y las distancias recalculadas al nuevo grupo (derecha).}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+ & Homo & Pan & Gorilla & Pongo & Hylobates\\
+\midrule
+Homo      & --  & 0,08690 & 0,10895 & 0,14462 & 0,14916\\
+Pan       & 134 & --      & 0,10052 & 0,14332 & 0,15499\\
+Gorilla   & 168 & 155     & --      & 0,15110 & 0,14462\\
+Pongo     & 223 & 221     & 233     & --      & 0,15305\\
+Hylobates & 230 & 239     & 223     & 236     & --\\
+\bottomrule
+\end{tabular}
+\caption{Salida del código proporcionado: distancias $p$ (triángulo superior) y número de diferencias sobre
+1542 posiciones comparables (triángulo inferior). Es la matriz de entrada de NJ y de UPGMA.}
+\end{table}
+
 \section{Implementación propia de Neighbor-Joining}
 
 \code{read\_matrix} lee el CSV y comprueba que filas y columnas coinciden; \code{validate\_matrix} exige
@@ -138,6 +164,25 @@ Con tres nodos se hace la \textbf{unión final} a un nodo central
 distancia de Robinson-Foulds (RF) y la matriz patrística.
 
 \section{Verificación}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.42\textwidth}\centering\small
+$D=\begin{pmatrix}
+0 & 5 & 9 & 9 & 8\\
+5 & 0 & 10 & 10 & 9\\
+9 & 10 & 0 & 8 & 7\\
+9 & 10 & 8 & 0 & 3\\
+8 & 9 & 7 & 3 & 0
+\end{pmatrix}$\\[4pt]
+(orden $a,b,c,d,e$)
+\end{minipage}\hfill
+\begin{minipage}[c]{0.40\textwidth}\centering
+\includegraphics[width=\textwidth]{nj-matriz-prueba.png}
+\end{minipage}
+\caption{Matriz de prueba aditiva (Studier y Keppler, 1988) y árbol obtenido con el NJ propio. Las longitudes
+coinciden con las esperadas y la suma de ramas entre cada par de hojas reproduce $D$ exactamente.}
+\end{figure}
 
 \textbf{Matriz de resultado conocido} (aditiva, Studier y Keppler, 1988; taxones $a$--$e$). En la primera
 iteración $Q(a,b)=-50$ es el mínimo y las ramas valen 2 y 3. El árbol final tiene exactamente las ramas
@@ -162,6 +207,39 @@ final & 3 & -- & $u_2$, Homo, Pan $\to$ centro & 0,00900; 0,04499; 0,04191 & --\
 
 En la iteración 2 hay un \textbf{empate exacto} $Q(u_1,\text{Gorilla})=Q(\text{Homo},\text{Pan})$: con cuatro
 nodos $Q_{ij}=Q_{kl}$ para pares complementarios, y ambas elecciones dan el mismo árbol no enraizado.
+
+\begin{table}[htbp]
+\centering\scriptsize
+\begin{minipage}[t]{0.56\textwidth}\centering
+\begin{tabular}{lccccc}
+\toprule
+\multicolumn{6}{c}{\textbf{Iteración 1} ($n=5$)}\\
+\midrule
+ & Homo & Pan & Gorilla & Pongo & Hylob.\\
+Homo    & --         & $-0{,}71466$ & $-0{,}66796$ & $-0{,}64786$ & $-0{,}64397$\\
+Pan     & $-0{,}71466$ & --         & $-0{,}68936$ & $-0{,}64786$ & $-0{,}62257$\\
+Gorilla & $-0{,}66796$ & $-0{,}68936$ & --         & $-0{,}64397$ & $-0{,}67315$\\
+Pongo   & $-0{,}64786$ & $-0{,}64786$ & $-0{,}64397$ & --         & $\mathbf{-0{,}73476}$\\
+Hylob.  & $-0{,}64397$ & $-0{,}62257$ & $-0{,}67315$ & $\mathbf{-0{,}73476}$ & --\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\textwidth}\centering
+\begin{tabular}{lcccc}
+\toprule
+\multicolumn{5}{c}{\textbf{Iteración 2} ($n=4$)}\\
+\midrule
+ & $u_1$ & Homo & Pan & Gorilla\\
+$u_1$   & --         & $-0{,}33982$ & $-0{,}32912$ & $\mathbf{-0{,}35246}$\\
+Homo    & $-0{,}33982$ & --         & $-0{,}35246$ & $-0{,}32912$\\
+Pan     & $-0{,}32912$ & $-0{,}35246$ & --         & $-0{,}33982$\\
+Gorilla & $\mathbf{-0{,}35246}$ & $-0{,}32912$ & $-0{,}33982$ & --\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Matrices $Q$ calculadas por el NJ propio sobre COX1 (en negrita, el mínimo elegido). En la iteración
+2 se ve el empate con el par Homo--Pan.}
+\end{table}
 
 \textbf{Contraste con Biopython} (\code{DistanceTreeConstructor.nj}, sólo en el notebook). Su Newick es
 distinto en el texto (orden de hijos, comillas, nodos internos con nombre y raíz con rama 0), así que se
@@ -236,14 +314,31 @@ que coincidan las topologías; sólo cambian la raíz y las longitudes.
   sobre todo en el trío humano--chimpancé--gorila, cuya rama interna mide sólo 0,009 aquí). 1542 posiciones
   dan poca resolución.
   \item \textbf{Distancia $p$.} No corrige las \textbf{sustituciones múltiples}, así que subestima las
-  divergencias mayores. Con la corrección de Jukes-Cantor las distancias crecen entre un 6\,\% (Homo--Pan) y un
-  12\,\% (Pan--Hylobates); en este caso la topología NJ no cambia (RF $=0$), pero las longitudes sí. Tampoco
-  modela el sesgo de transiciones, la heterogeneidad entre sitios ni la saturación de las terceras posiciones
-  de codón.
+  divergencias mayores. Con la corrección de Jukes-Cantor, $d_{JC}=-\tfrac34\ln(1-\tfrac43p)$, las distancias
+  crecen entre un 6\,\% (Homo--Pan) y un 12\,\% (Pan--Hylobates) (tabla~\ref{tab:jc}); en este caso la
+  topología NJ no cambia (RF $=0$), pero las longitudes sí. Tampoco modela el sesgo de transiciones, la
+  heterogeneidad entre sitios ni la saturación de las terceras posiciones de codón.
   \item \textbf{Método y datos.} Sin \textbf{bootstrap} no hay medida de apoyo de las ramas; el alineamiento
   no tiene en cuenta los codones y está anclado al humano; NJ da un árbol sin raíz (hace falta un grupo
   externo), y con sólo cinco especies el muestreo es pequeño. Las longitudes son distancias, no tiempos.
 \end{itemize}
+
+\begin{table}[htbp]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccccc}
+\toprule
+\textbf{Par} & H--P & H--G & H--Po & H--Hy & P--G & P--Po & P--Hy & G--Po & G--Hy & Po--Hy\\
+\midrule
+$p$       & 0,0869 & 0,1089 & 0,1446 & 0,1492 & 0,1005 & 0,1433 & 0,1550 & 0,1511 & 0,1446 & 0,1530\\
+$d_{JC}$  & 0,0924 & 0,1177 & 0,1607 & 0,1663 & 0,1079 & 0,1591 & 0,1736 & 0,1687 & 0,1607 & 0,1712\\
+$d_{JC}/p$& 1,063 & 1,081 & 1,111 & 1,115 & 1,074 & 1,110 & 1,120 & 1,117 & 1,111 & 1,118\\
+\bottomrule
+\end{tabular}
+\caption{Distancia $p$ frente a la corregida por Jukes-Cantor (H Homo, P Pan, G Gorilla, Po Pongo,
+Hy Hylobates). Cuanto mayor es la divergencia, más la subestima $p$.}
+\label{tab:jc}
+\end{table}
 
 \section{Conclusiones}
 

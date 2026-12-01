@@ -57,7 +57,7 @@ de contraste con \code{DistanceTreeConstructor.nj}), Pillow (GIF del código pro
 Jupyter/nbconvert y pytest. Ningún módulo propio importa Biopython ni llama a una función de NJ de
 biblioteca; un test lo comprueba.
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering\small
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{2.6cm}X}
 \toprule
@@ -191,7 +191,7 @@ esperadas ($a$ 2, $b$ 3, $ab|cde$ 3, $c$ 4, $abc|de$ 2, $d$ 2, $e$ 1) y reproduc
 negativas o con NaN, y se acepta una asimetría de $10^{-12}$. \textbf{Newick:} dos Newick distintos del
 mismo árbol (otro orden, otra raíz) dan RF $=0$; una topología distinta, RF $=2$.
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering\small
 \begin{tabularx}{\textwidth}{c c c >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.1cm} X}
 \toprule
@@ -254,13 +254,13 @@ NJ   : (((Pongo:0.07490,Hylobates:0.07815):0.01905,Gorilla:0.05229):0.00900,Homo
 UPGMA: ((((Homo:0.04345,Pan:0.04345):0.00892,Gorilla:0.05237):0.02081,Pongo:0.07317):0.00205,Hylobates:0.07523);
 \end{lstlisting}
 
-\begin{figure}[h]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{nj-vs-upgma.png}
 \caption{Árbol NJ propio (no enraizado) y árbol UPGMA oficial (enraizado y ultramétrico) para COX1.}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering\small
 \begin{tabular}{lccccccc}
 \toprule

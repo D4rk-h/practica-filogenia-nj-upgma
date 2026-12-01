@@ -1,0 +1,4 @@
+iteracion,nodos_activos,par_unido,Q_min,empates,nuevo_nodo,ramas,distancias_nuevas
+1,Homo sapiens;Pan troglodytes;Gorilla gorilla;Pongo pygmaeus;Hylobates lar,Pongo pygmaeus + Hylobates lar,-0.734760051,,u1,Pongo pygmaeus=0.074902724; Hylobates lar=0.078145266,Homo sapiens=0.070363164; Pan troglodytes=0.072632944; Gorilla gorilla=0.071335927
+2,u1;Homo sapiens;Pan troglodytes;Gorilla gorilla,u1 + Gorilla gorilla,-0.3524643315,Homo sapiens + Pan troglodytes,u2,u1=0.019049935; Gorilla gorilla=0.052285992,Homo sapiens=0.053988327; Pan troglodytes=0.050907912
+3,u2;Homo sapiens;Pan troglodytes,unión final,,,centro,u2=0.008998054; Homo sapiens=0.044990272; Pan troglodytes=0.041909858,

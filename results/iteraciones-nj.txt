@@ -1,0 +1,47 @@
+=== Iteración 1 · 5 nodos activos ===
+D:
+           Homo sapie Pan troglo Gorilla go Pongo pygm Hylobates 
+Homo sapie 0.000000000 0.086900130 0.108949416 0.144617380 0.149156939
+Pan troglo 0.086900130 0.000000000 0.100518807 0.143320363 0.154993515
+Gorilla go 0.108949416 0.100518807 0.000000000 0.151102464 0.144617380
+Pongo pygm 0.144617380 0.143320363 0.151102464 0.000000000 0.153047990
+Hylobates  0.149156939 0.154993515 0.144617380 0.153047990 0.000000000
+r: Homo sapiens=0.489623865, Pan troglodytes=0.485732815, Gorilla gorilla=0.505188067, Pongo pygmaeus=0.592088197, Hylobates lar=0.601815824
+Q:
+           Homo sapie Pan troglo Gorilla go Pongo pygm Hylobates 
+Homo sapie          — -0.714656290 -0.667963684 -0.647859922 -0.643968872
+Pan troglo -0.714656290          — -0.689364461 -0.647859923 -0.622568094
+Gorilla go -0.667963684 -0.689364461          — -0.643968872 -0.673151751
+Pongo pygm -0.647859922 -0.647859923 -0.643968872          — -0.734760051
+Hylobates  -0.643968872 -0.622568094 -0.673151751 -0.734760051          —
+Q mínimo = -0.734760051 → se unen Pongo pygmaeus + Hylobates lar en u1
+  rama u1 — Pongo pygmaeus: 0.074902724
+  rama u1 — Hylobates lar: 0.078145266
+  D(u1, k): Homo sapiens=0.070363164, Pan troglodytes=0.072632944, Gorilla gorilla=0.071335927
+=== Iteración 2 · 4 nodos activos ===
+D:
+                   u1 Homo sapie Pan troglo Gorilla go
+u1         0.000000000 0.070363164 0.072632944 0.071335927
+Homo sapie 0.070363164 0.000000000 0.086900130 0.108949416
+Pan troglo 0.072632944 0.086900130 0.000000000 0.100518807
+Gorilla go 0.071335927 0.108949416 0.100518807 0.000000000
+r: u1=0.214332035, Homo sapiens=0.266212710, Pan troglodytes=0.260051881, Gorilla gorilla=0.280804150
+Q:
+                   u1 Homo sapie Pan troglo Gorilla go
+u1                  — -0.339818417 -0.329118028 -0.352464332
+Homo sapie -0.339818417          — -0.352464331 -0.329118028
+Pan troglo -0.329118028 -0.352464331          — -0.339818417
+Gorilla go -0.352464332 -0.329118028 -0.339818417          —
+Q mínimo = -0.352464332 → se unen u1 + Gorilla gorilla en u2
+  (empate con: [('Homo sapiens', 'Pan troglodytes')]; se toma el primero en orden fila-columna)
+  rama u2 — u1: 0.019049935
+  rama u2 — Gorilla gorilla: 0.052285992
+  D(u2, k): Homo sapiens=0.053988327, Pan troglodytes=0.050907912
+=== Unión final (iteración 3) · nodos ['u2', 'Homo sapiens', 'Pan troglodytes'] ===
+                   u2 Homo sapie Pan troglo
+u2         0.000000000 0.053988327 0.050907912
+Homo sapie 0.053988327 0.000000000 0.086900130
+Pan troglo 0.050907912 0.086900130 0.000000000
+  rama centro — u2: 0.008998054
+  rama centro — Homo sapiens: 0.044990272
+  rama centro — Pan troglodytes: 0.041909858

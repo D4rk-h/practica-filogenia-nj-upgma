@@ -27,6 +27,13 @@ uv run python -m ipykernel install --user --name filogenia
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
 
+Regenerar el informe (HTML → PDF con Edge headless; DOCX con pandoc):
+
+```bash
+uv run --with markdown python docs/build_informe.py
+cd docs && uv run --with pypandoc_binary python -c "import pypandoc; pypandoc.convert_file('informe.md','docx',outputfile='informe.docx')"
+```
+
 Los registros GenBank ya están en `provided/genbank/`; se descargaron de NCBI con:
 
 ```bash
